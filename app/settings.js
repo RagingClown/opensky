@@ -671,6 +671,12 @@ const pages = {
         prefs.slow,
         attempt((on) => set("slow", on)),
       ),
+      toggles(
+        tr("Control socket"),
+        tr("Lets a local program send tasks to this running app."),
+        prefs.controlSocket,
+        attempt((on) => set("controlSocket", on)),
+      ),
       prefs.controlNames &&
         toggles(
           tr("Share button names"),

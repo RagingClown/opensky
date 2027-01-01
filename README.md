@@ -4,6 +4,8 @@
 
 # The best open-source alternative to OpenAI Skydive
 
+This repository is a fork of [Opensky](https://github.com/saadkamal/opensky). It keeps the upstream MIT license and attribution. The fork starts from release **v0.9.22**, commit `73c2d1f154dba102e08976300aff4f259f5221ff`. It adds an opt-in local control socket so a program on the same computer can hand the running desktop app a task and read the result.
+
 **Opensky is a free AI desktop agent for macOS, Windows and Linux.** Tell it what to do by voice or text. It can open apps, point to buttons, click, scroll and type across windows. Sign in with ChatGPT, use your own API key, or [keep everything on your computer](docs/local.md). Voice works as soon as you install it.
 
 **[Download Opensky](#download)** · [33-second demo](https://saadkamal.github.io/opensky/#demo) · [Quick start](#quick-start) · [Compare with Skydive](#opensky-vs-openai-skydive) · [FAQ](#frequently-asked-questions) · [74 languages](docs/languages/README.md)
@@ -353,6 +355,53 @@ If the signature or the checksum is different, delete the file and download Open
 ### Can I ask Opensky to show me where to click?
 
 Try **“Point to the mute button.”** Opensky can mark the control on screen. It can also press the button for you. If that could cost something, it asks first. [When Opensky asks](docs/commands.md#reviewing-an-action).
+
+## Run this fork on Ubuntu GNOME Wayland
+
+Use Node.js 22.13 or newer. Node.js 24 is what the upstream project tests with. Install the GNOME portal packages if they are missing, then start the app from this repository.
+
+```sh
+sudo apt install python3-gi xdg-desktop-portal-gnome
+git clone https://github.com/RagingClown/opensky.git
+cd opensky
+git checkout cursor/opensky-control-socket-edc4
+node scripts/check-lockfile.js
+npm ci --ignore-scripts
+npm start
+```
+
+On GNOME, approve the desktop portal dialog the first time Opensky needs the screen. Choose the display and turn on **Allow Remote Interaction**. The existing headless CLI still cannot capture a GNOME Wayland screen; this fork talks to the running desktop app instead.
+
+### Control socket
+
+The control socket is **off by default**. Turn on **Settings → More → Control socket**, or start the app with the flag:
+
+```sh
+npm start -- --control-socket
+```
+
+When it is on, Opensky listens only on a Unix socket at `$XDG_RUNTIME_DIR/opensky/control.sock`. The directory is mode `0700` and the socket is mode `0600`. There is no TCP port. On Linux the app also checks that the connecting process has the same user ID when the kernel reports it.
+
+Requests go through the same desktop task flow as typing in the bar. GNOME support, the model you already signed in with, and the usual approval prompts for clicks and typing still apply. The socket cannot approve an action.
+
+Put `opensky-ctl` on your `PATH`:
+
+```sh
+mkdir -p ~/.local/bin
+ln -sf "$PWD/bin/opensky-ctl.js" ~/.local/bin/opensky-ctl
+chmod +x "$PWD/bin/opensky-ctl.js"
+```
+
+If `~/.local/bin` is not already on `PATH`, add it in your shell profile and open a new terminal.
+
+```sh
+opensky-ctl status
+opensky-ctl run "open the downloads folder"
+opensky-ctl run "point to the Search button" --json --timeout 120
+opensky-ctl stop
+```
+
+`run` streams progress and prints the final result. `--json` writes one event per line and ends with `done` or `error`. Exit codes: `0` success, `2` usage, `3` app not running or socket off, `4` busy, `5` timeout, `6` cancelled, `7` setup or connection not ready, `1` other failure. `stop` and `cancel` end the current task. The client does not write screenshots or task logs of its own.
 
 ## Build from source
 

@@ -966,6 +966,8 @@ When all the page tabs stay visible, save `["expect selected Page 1","click Next
 
 `opensky-cli` runs a request from a terminal or a script, without the bar. It’s for people who automate things. For now it runs from the source code.
 
+This fork also has `opensky-ctl`. It talks to the **running desktop app** over a local Unix socket, so GNOME Wayland, the signed-in model and the usual approval prompts still apply. The socket is off until **Settings → More → Control socket** is on, or the app starts with `--control-socket`.
+
 ```sh
 npm run cli -- "open the downloads folder"
 ```
@@ -1007,6 +1009,7 @@ Settings open inside the bar, one page at a time. If you move the bar to a short
 | **More → Screen to share until you quit** | Which display Opensky sees, marks and records on Mac, Windows or X11 with multiple displays | The screen I’m using |
 | **More → One window only** | Limit typed requests to one window on Mac, Windows or X11. Open the bar with the shortcut from that window and type `use this window` | Off |
 | **More → Slower mouse** | Moves slowly, so you can follow along | Off |
+| **More → Control socket** | Lets a local program send tasks to this running app | Off |
 | **More → Share button names** | Helps your AI find things. Names can include private text. Not shown for Gemini Live from Google AI Studio, which [never gets them](#seeing-the-screen) | Off |
 | **More → Pause when I move the mouse** | How much movement counts, during a click and before it. Linux only | Easily |
 | **More → Updates** | Automatic updates, and **Check now** | On |

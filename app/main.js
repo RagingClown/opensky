@@ -115,6 +115,7 @@ const {
 } = require("./window-only");
 const { computerCheck, desktopCommand } = require("./diagnostics");
 const { setOption } = require("./options");
+const { createControlHost } = require("./control/host");
 const { checkKey, inspectServer, localServer } = require("./connections");
 const { trouble, unanswered, unsure } = require("./trouble");
 const { serviceName, isLive } = require("./ai");
@@ -329,6 +330,7 @@ let doingNow = "";
 const status = (text) => {
   doingNow = text;
   ui("status", text);
+  controlHost?.emitProgress(text);
 };
 // The buttons of the message that is open, for somebody who says their names.
 let offers = [],
@@ -363,6 +365,7 @@ function end(kind, data) {
   });
   // The practice in setup moves on when a request has worked.
   setup?.ended(kind);
+  if (kind !== "missed") controlHost?.noteEnd(kind, data);
 }
 // Messages reach us translated. Keep the original to tell what went wrong.
 const originals = new Map();
@@ -1043,6 +1046,7 @@ function change(name, value) {
   write(next);
   if (name === "oneWindow" || name === "shareControls") request = undefined;
   if (name === "automaticUpdates") updates.schedule(value);
+  if (name === "controlSocket") syncControlSocket();
   if (name === "show") applyPresence();
   if (name === "wake" && value) allowWaiting();
   // These shape a session, so the next request starts a new one.
@@ -1093,6 +1097,7 @@ function settings() {
     languages: languageCatalog(),
     preferences: config.preferences || "",
     slow: !!config.slow,
+    controlSocket: config.controlSocket === true,
     reviewMode: reviewMode(),
     shareControls: namesShared(),
     // Only these desktops can name their buttons, and not every AI gets them.
@@ -2231,6 +2236,7 @@ function stop(message = "", { listen = false } = {}) {
     end("notice", unsure(tr, blocked, false));
   } else if (message) problem(message);
   if (again) ui("again");
+  else if (!message && !blocked) controlHost?.noteStop();
 }
 // What the icon says when there's nothing to do. An open microphone must never
 // be a surprise.
@@ -4376,10 +4382,9 @@ ipcMain.on("naming", (event, on) => {
   naming = on === true;
   settle();
 });
-ipcMain.on("command", (event, input, editor) => {
-  if (!fromBar(event) || typeof input !== "string") return;
-  if (!input.trim()) return;
-  if (waylandOnly) return waylandCommand(event, input);
+function submitBarCommand(input, editor) {
+  if (typeof input !== "string" || !input.trim()) return;
+  if (waylandOnly) return;
   if (settingsCommand(input)) return choose("settings");
   const handled = manageLearning(input, editor);
   if (handled) return handled;
@@ -4395,6 +4400,12 @@ ipcMain.on("command", (event, input, editor) => {
   }
   rememberRequest(input);
   return run(input, request.number);
+}
+ipcMain.on("command", (event, input, editor) => {
+  if (!fromBar(event) || typeof input !== "string") return;
+  if (!input.trim()) return;
+  if (waylandOnly) return waylandCommand(event, input);
+  return submitBarCommand(input, editor);
 });
 // Buttons in the bar only name a step. They never carry a request or approve.
 let confirmUpdate;
@@ -4500,6 +4511,7 @@ async function run(input, command, scroll) {
   if (!saved && !step && !configured() && !target) {
     ui("draft", input);
     setup.open("ai");
+    controlHost?.noteNotConfigured();
     return;
   }
   if (live) live.interrupt();
@@ -4626,7 +4638,45 @@ function windowFor(file, options) {
   win.loadFile(path.join(__dirname, file + ".html"));
   return win;
 }
+let controlHost;
+function controlWanted() {
+  return (
+    !waylandOnly &&
+    (config.controlSocket === true || process.argv.includes("--control-socket"))
+  );
+}
+function appBusy() {
+  return !!(busy || working || reviewing() || voice);
+}
+async function syncControlSocket() {
+  if (!controlWanted()) {
+    await controlHost?.stop();
+    return;
+  }
+  if (!controlHost) {
+    controlHost = createControlHost({
+      env: process.env,
+      isBusy: appBusy,
+      isReviewing: () => reviewing(),
+      isReady: () => !!config.onboarded && !!bar && !bar.isDestroyed(),
+      currentTask: () => request?.text || "",
+      lastResult: () => "",
+      stopTask: () => stop(),
+      async runTask(task) {
+        await show({ listen: false });
+        if (!config.onboarded) throw Error("Finish setup in Opensky first.");
+        await submitBarCommand(task);
+      },
+    });
+  }
+  try {
+    await controlHost.start();
+  } catch (error) {
+    console.warn("Could not start the control socket.", error.message);
+  }
+}
 function cleanup() {
+  controlHost?.stop();
   clearThinkingBar();
   visibility?.cancelFocus?.();
   browser.close();
@@ -4824,6 +4874,7 @@ else
     // A computer that wakes up is usually still locked.
     powerMonitor.on("resume", () => goAway(screenLocked()));
     if (!waylandOnly) updates.schedule(config.automaticUpdates);
+    syncControlSocket();
     // macOS activates the app on its first launch. That must not reveal a
     // login start; a later Dock click still opens the bar.
     app.on("activate", (_, visible) => {

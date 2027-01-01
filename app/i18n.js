@@ -1122,6 +1122,10 @@ const korean = {
   "Missing local transcript.": "음성 인식 결과를 받지 못했습니다.",
   "Codex request failed.":
     "ChatGPT 연결 프로그램이 요청을 처리하지 못했습니다.",
+  "Control socket": "제어 소켓",
+  "Lets a local program send tasks to this running app.":
+    "이 컴퓨터의 프로그램이 실행 중인 앱에 작업을 보낼 수 있게 합니다.",
+  "Finish setup in Opensky first.": "먼저 Opensky 설정을 마치세요.",
 };
 
 const simplifiedChinese = {
@@ -2198,6 +2202,10 @@ const simplifiedChinese = {
   "Use an address that starts with https://. Without it, only servers on your own network are allowed.":
     "请使用以 https:// 开头的地址。否则只能连接你自己网络中的服务器。",
   "Codex request failed.": "ChatGPT 连接器未能处理请求。",
+  "Control socket": "控制套接字",
+  "Lets a local program send tasks to this running app.":
+    "允许本机程序向正在运行的应用发送任务。",
+  "Finish setup in Opensky first.": "请先完成 Opensky 设置。",
 };
 
 const traditionalChinese = {
@@ -3275,6 +3283,10 @@ const traditionalChinese = {
   "Use an address that starts with https://. Without it, only servers on your own network are allowed.":
     "請使用以 https:// 開頭的位址。否則只能連接你自己網路中的伺服器。",
   "Codex request failed.": "ChatGPT 連接器無法處理請求。",
+  "Control socket": "控制通訊端",
+  "Lets a local program send tasks to this running app.":
+    "允許本機程式向正在執行的應用程式傳送工作。",
+  "Finish setup in Opensky first.": "請先完成 Opensky 設定。",
 };
 
 const translations = {

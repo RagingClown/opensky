@@ -708,10 +708,15 @@ class Desktop:
             if not moved and self.fresh_cursor():
                 self.move(target)
                 moved, asked = True, False
-            elif not moved and not entered and self.observed > self.requested:
-                # It's on another monitor. Any place on this one will do first.
+            elif (
+                not entered
+                and self.observed > self.requested
+                and (not moved or self.cursor is None)
+            ):
+                # Either it's on another monitor, or GNOME 51 dropped the first
+                # virtual-pointer event and cleared cursor metadata. Re-enter once.
                 self.move(target, exactly=False)
-                entered, asked = True, False
+                moved, entered, asked = not self.scaled, True, False
             elif not asked and time.monotonic() >= self.requested + QUIET:
                 self.stream.refresh()
                 asked = True
